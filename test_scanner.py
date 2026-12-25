@@ -14,7 +14,7 @@ class ScannerTests(unittest.TestCase):
     def test_clean(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)
-            (p / 'main.tf').write_text('cidr_blocks = ["10.0.0.0/16"]')
+            (p / 'main.tf').write_text('cidr_blocks = ["10.0.0.0/16"]\nstorage_encrypted = true\n')
             self.assertEqual(scan(p), [])
 
     def test_no_secret_in_report(self):
@@ -44,6 +44,30 @@ class ScannerTests(unittest.TestCase):
             paths = {f['file'] for f in scan(p)}
             self.assertEqual(paths, {'modules/vpc/net.tf'})
             self.assertNotIn('\\', ''.join(paths))
+
+    def test_unencrypted_storage(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'db.tf').write_text('storage_encrypted = false\n')
+            self.assertEqual({f['rule'] for f in scan(p)}, {'UNENCRYPTED_STORAGE'})
+
+    def test_encrypted_true_is_clean(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'db.tf').write_text('storage_encrypted = true\n')
+            self.assertEqual(scan(p), [])
+
+    def test_open_db_port(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'sg.tf').write_text('from_port = 3306\nto_port = 3306\n')
+            self.assertEqual({f['rule'] for f in scan(p)}, {'OPEN_DB_PORT_REVIEW'})
+
+    def test_public_acl(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'bucket.tf').write_text('acl = "public-read"\n')
+            self.assertEqual({f['rule'] for f in scan(p)}, {'PUBLIC_ACL_REVIEW'})
 
 
 if __name__ == '__main__':

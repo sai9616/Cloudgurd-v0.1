@@ -4,13 +4,16 @@ import json
 import re
 from pathlib import Path
 
-__version__ = '0.2.1'
+__version__ = '0.3.0'
 
 RULES = [
     ('PUBLIC_SSH_REVIEW', re.compile(r'0\.0\.0\.0/0|::/0'), 'Review public CIDR; check whether ingress permits SSH or other sensitive ports.'),
     ('AWS_KEY_REVIEW', re.compile(r'\b(?:AKIA|ASIA)[A-Z0-9]{16}\b'), 'Potential AWS access key identifier; verify and rotate if exposed.'),
     ('SECRET_REVIEW', re.compile(r'(?i)\b(?:password|secret_key|api_key)\s*[:=]\s*["\'][^"\'\n]{8,}["\']'), 'Potential hardcoded credential; review and use a secret manager.'),
     ('PUBLIC_S3_REVIEW', re.compile(r'(?i)\b(?:block_public_acls|block_public_policy|restrict_public_buckets|ignore_public_acls)\s*=\s*false'), 'S3 public access protection disabled; review intended exposure.'),
+    ('UNENCRYPTED_STORAGE', re.compile(r'(?i)\b(?:storage_encrypted|encrypted)\s*=\s*false\b'), 'Storage encryption is disabled; enable encryption at rest.'),
+    ('OPEN_DB_PORT_REVIEW', re.compile(r'(?i)\b(?:from_port|to_port)\s*=\s*"?(?:1433|3306|5432|6379|9200|27017|5984)"?\b'), 'Database or admin port in a network rule; confirm it is not reachable from public CIDRs.'),
+    ('PUBLIC_ACL_REVIEW', re.compile(r'(?i)\bacl\s*=\s*["\']public-read(?:-write)?["\']'), 'Object storage ACL is public-read; review intended exposure.'),
 ]
 
 SCANNED_SUFFIXES = {'.tf', '.tfvars', '.json', '.yaml', '.yml', '.env'}
