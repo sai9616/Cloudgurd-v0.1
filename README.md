@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: sai9616/Cloudgurd-v0.1@v1.0.0
+      - uses: sai9616/Cloudgurd-v0.1@v1
         with:
           path: .                 # directory to scan (default ".")
           format: sarif           # json | table | sarif (default "sarif")
@@ -54,7 +54,7 @@ jobs:
           sarif_file: cloudguard.sarif
 ```
 
-Pin to a released tag (`@v1.0.0`) for stability. Set `fail-on: any` to turn findings into a failing check. Drop the `upload-sarif` step (and `security-events` permission) if you only want the report as a build artifact.
+`@v1` tracks the latest `v1.x` release; pin a full version (for example `@v1.1.0`) for fully reproducible runs. Set `fail-on: any` to turn findings into a failing check. Drop the `upload-sarif` step (and `security-events` permission) if you only want the report as a build artifact.
 
 ### Severity
 
@@ -80,6 +80,10 @@ cidr_blocks = ["0.0.0.0/0"]  # cloudguard:ignore PUBLIC_SSH_REVIEW
 This is a line-based heuristic scanner, not an HCL parser or a live AWS audit. Findings are review hints, not proof of exposure. False positives and false negatives are possible. Files over 2 MB and symlinks are skipped, and files that cannot be read are skipped. Never rely on this tool alone to establish security. Review reports before sharing them.
 
 ## Changelog
+
+### v1.1.0
+- Added a composite GitHub Action (`action.yml`) so CloudGuard can run in any repository's CI; inputs for `path`, `format`, `output`, `min-severity` and `fail-on`. The tool itself (rules, output) is unchanged from v1.0.0.
+- Added a workflow that scans this repository with CloudGuard on every push and pull request.
 
 ### v1.0.0
 - Added severity levels (HIGH / MEDIUM / LOW) to every finding; output is sorted most-severe first.
