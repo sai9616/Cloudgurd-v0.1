@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-__version__ = '1.0.0'
+__version__ = '1.1.2'
 
 HIGH, MEDIUM, LOW = 'HIGH', 'MEDIUM', 'LOW'
 _RANK = {HIGH: 0, MEDIUM: 1, LOW: 2}

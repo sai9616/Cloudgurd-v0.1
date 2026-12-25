@@ -81,6 +81,9 @@ This is a line-based heuristic scanner, not an HCL parser or a live AWS audit. F
 
 ## Changelog
 
+### v1.1.2
+- Bumped the internal version so `cloudguard.py --version` (and the SARIF tool version) reports the current release instead of `1.0.0`. No rule or behaviour changes.
+
 ### v1.1.1
 - Renamed the Action to "CloudGuard IaC Scanner" so it can be listed on the GitHub Marketplace (Marketplace action names must be globally unique). The tool, the `uses:` reference and the Action inputs are unchanged.
 
