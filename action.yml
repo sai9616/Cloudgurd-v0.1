@@ -1,4 +1,4 @@
-name: 'CloudGuard'
+name: 'CloudGuard IaC Scanner'
 description: 'Offline, dependency-free scanner for Terraform/config misconfigurations and leaked secrets.'
 author: 'saichinnikrishna'
 branding:
