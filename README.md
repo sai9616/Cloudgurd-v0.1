@@ -1,45 +1,78 @@
 # CloudGuard
 
-An early-stage, dependency-free Python tool for offline review of infrastructure configuration. It flags public CIDRs (including potential SSH exposure), disabled S3 public-access protections, and potential hardcoded credentials. Reports omit matched credential values.
+An early-stage, dependency-free Python tool for offline review of infrastructure configuration. It flags public CIDRs, hardcoded secrets and private keys, public storage, unencrypted storage, open database ports, publicly accessible databases, wildcard IAM, IMDSv1, and disabled logging — each with a severity. Reports omit matched credential values.
 
 ## Usage
 
-Requires Python 3.10+.
+Requires Python 3.10+. No third-party packages.
 
 ```sh
+# scan a directory (JSON report on stdout, summary on stderr)
 python cloudguard.py /path/to/terraform > report.json
-python -m unittest discover -v
+
+# human-readable table, or SARIF for GitHub code scanning
+python cloudguard.py /path/to/terraform --format table
+python cloudguard.py /path/to/terraform --format sarif --output cloudguard.sarif
+
+# only show the serious findings
+python cloudguard.py /path/to/terraform --min-severity high
+
+# version and tests
 python cloudguard.py --version
+python -m unittest discover -v
 ```
 
-Exit code 0 means no findings; 1 means review findings exist. To integrate scanning into CI, run the first command against your infrastructure directory. The included GitHub Actions workflow runs the unit tests on Python 3.10, 3.11 and 3.12.
+Exit code 0 means no findings; 1 means review findings exist; 2 means a bad invocation. The included GitHub Actions workflow runs the unit tests on Python 3.10, 3.11 and 3.12.
+
+### Severity
+
+Every finding carries a severity — `HIGH`, `MEDIUM` or `LOW` — and the report is sorted most-severe first.
+
+### Suppressing a finding
+
+Add a comment on the offending line:
+
+```hcl
+cidr_blocks = ["0.0.0.0/0"]  # cloudguard:ignore
+cidr_blocks = ["0.0.0.0/0"]  # cloudguard:ignore PUBLIC_SSH_REVIEW
+```
+
+`cloudguard:ignore` alone skips every rule on that line; followed by rule names, it skips only those.
+
+## Rules
+
+12 rules: PUBLIC_SSH_REVIEW, AWS_KEY_REVIEW, SECRET_REVIEW, PRIVATE_KEY_REVIEW, PUBLIC_S3_REVIEW, PUBLIC_ACL_REVIEW, PUBLIC_RDS_REVIEW, UNENCRYPTED_STORAGE, OPEN_DB_PORT_REVIEW, WILDCARD_IAM_REVIEW, IMDSV1_REVIEW, LOGGING_DISABLED_REVIEW.
 
 ## Limitations
 
-This is a line-based heuristic scanner, not an HCL parser or live AWS audit. Public CIDRs and flagged database ports are review hints, not proof of public exposure. False positives and false negatives are possible. Files over 2 MB and symlinks are skipped, and files that cannot be read are skipped. Never rely on this tool alone to establish security. Review reports before sharing them.
+This is a line-based heuristic scanner, not an HCL parser or a live AWS audit. Findings are review hints, not proof of exposure. False positives and false negatives are possible. Files over 2 MB and symlinks are skipped, and files that cannot be read are skipped. Never rely on this tool alone to establish security. Review reports before sharing them.
 
 ## Changelog
 
+### v1.0.0
+- Added severity levels (HIGH / MEDIUM / LOW) to every finding; output is sorted most-severe first.
+- Five new rules: PRIVATE_KEY_REVIEW, PUBLIC_RDS_REVIEW, WILDCARD_IAM_REVIEW, IMDSV1_REVIEW, LOGGING_DISABLED_REVIEW (12 rules total).
+- New output formats: `--format table` and `--format sarif` (SARIF for GitHub code scanning), plus `--output FILE` and `--min-severity`.
+- Inline suppressions via `# cloudguard:ignore` (optionally with rule names).
+- The severity summary prints to stderr so a redirected report on stdout stays clean.
+
 ### v0.3.0
-- New rule: UNENCRYPTED_STORAGE (flags `encrypted`/`storage_encrypted = false`).
-- New rule: OPEN_DB_PORT_REVIEW (flags common database/admin ports in network rules: 1433, 3306, 5432, 6379, 9200, 27017, 5984).
-- New rule: PUBLIC_ACL_REVIEW (flags `acl = "public-read"`/`public-read-write`).
+- New rules: UNENCRYPTED_STORAGE, OPEN_DB_PORT_REVIEW, PUBLIC_ACL_REVIEW.
 
 ### v0.2.1
-- Report file paths now always use forward slashes, so output is identical on Windows, macOS and Linux.
+- Report file paths always use forward slashes, so output is identical across platforms.
 
 ### v0.2.0
-- Files are now read as UTF-8 for consistent results across platforms (previously the OS default encoding).
-- Unreadable files (permissions, broken paths) are skipped instead of stopping the scan.
-- Added a `--version` flag.
-- Added a GitHub Actions workflow that runs the unit tests, and fixed the documented test command (it previously pointed at a non-existent `tests` directory).
-- Added tests for AWS access-key detection and suffix filtering.
+- UTF-8 reads for consistent cross-platform results; unreadable files skipped instead of stopping the scan; added `--version`; added a GitHub Actions test workflow and fixed the documented test command; added tests for AWS-key detection and suffix filtering.
 
 ### v0.1.0
-- Initial release.
+- Initial release — four rules.
 
 ## Roadmap
 
-Structured HCL parsing, port-aware ingress checks, more AWS rules, and optional read-only AWS API auditing.
+Still ahead, and deliberately not rushed into 1.0:
+- **Structured HCL parsing** — understand Terraform blocks and attributes instead of matching lines (needs a parser; a significant change).
+- **Optional live, read-only AWS auditing** — opt-in checks against a real account (needs credentials and a cloud SDK; kept separate from the offline core).
+- More rules, policy packs, and stable rule IDs.
 
 Contributions and reproducible test cases are welcome. No adoption or download statistics are claimed.
