@@ -36,6 +36,15 @@ class ScannerTests(unittest.TestCase):
             (p / 'notes.txt').write_text('cidr_blocks = ["0.0.0.0/0"]')
             self.assertEqual(scan(p), [])
 
+    def test_report_paths_use_forward_slashes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / 'modules' / 'vpc').mkdir(parents=True)
+            (p / 'modules' / 'vpc' / 'net.tf').write_text('cidr_blocks = ["0.0.0.0/0"]')
+            paths = {f['file'] for f in scan(p)}
+            self.assertEqual(paths, {'modules/vpc/net.tf'})
+            self.assertNotIn('\\', ''.join(paths))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -20,6 +20,9 @@ This is a line-based heuristic scanner, not an HCL parser or live AWS audit. Pub
 
 ## Changelog
 
+### v0.2.1
+- Report file paths now always use forward slashes, so output is identical on Windows, macOS and Linux.
+
 ### v0.2.0
 - Files are now read as UTF-8 for consistent results across platforms (previously the OS default encoding).
 - Unreadable files (permissions, broken paths) are skipped instead of stopping the scan.

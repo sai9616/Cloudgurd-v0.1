@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-__version__ = '0.2.0'
+__version__ = '0.2.1'
 
 RULES = [
     ('PUBLIC_SSH_REVIEW', re.compile(r'0\.0\.0\.0/0|::/0'), 'Review public CIDR; check whether ingress permits SSH or other sensitive ports.'),
@@ -37,7 +37,7 @@ def scan(root):
         for number, line in enumerate(text.splitlines(), 1):
             for rule, pattern, message in RULES:
                 if pattern.search(line):
-                    findings.append({'file': str(path.relative_to(root)), 'line': number, 'rule': rule, 'message': message})
+                    findings.append({'file': path.relative_to(root).as_posix(), 'line': number, 'rule': rule, 'message': message})
     return findings
 
 
