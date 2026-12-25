@@ -1,0 +1,59 @@
+name: 'CloudGuard'
+description: 'Offline, dependency-free scanner for Terraform/config misconfigurations and leaked secrets.'
+author: 'saichinnikrishna'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: 'Directory to scan.'
+    required: false
+    default: '.'
+  format:
+    description: 'Output format: json, table or sarif.'
+    required: false
+    default: 'sarif'
+  output:
+    description: 'Write the report to this file (relative to the workspace). Leave empty to print to the log.'
+    required: false
+    default: 'cloudguard.sarif'
+  min-severity:
+    description: 'Lowest severity to report: high, medium or low.'
+    required: false
+    default: 'low'
+  fail-on:
+    description: "When to fail the step: 'none' (never) or 'any' (if any finding is reported)."
+    required: false
+    default: 'none'
+
+outputs:
+  report:
+    description: 'Path to the written report file (empty if output was left blank).'
+    value: ${{ steps.scan.outputs.report }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Run CloudGuard
+      id: scan
+      shell: bash
+      run: |
+        args=("${{ inputs.path }}" --format "${{ inputs.format }}" --min-severity "${{ inputs.min-severity }}")
+        if [ -n "${{ inputs.output }}" ]; then
+          args+=(--output "${{ inputs.output }}")
+          echo "report=${{ inputs.output }}" >> "$GITHUB_OUTPUT"
+        else
+          echo "report=" >> "$GITHUB_OUTPUT"
+        fi
+        python "${{ github.action_path }}/cloudguard.py" "${args[@]}"
+        status=$?
+        echo "CloudGuard exit code: $status"
+        if [ "${{ inputs.fail-on }}" = "any" ] && [ "$status" -ne 0 ]; then
+          exit 1
+        fi
+        exit 0

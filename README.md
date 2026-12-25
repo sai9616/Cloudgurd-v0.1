@@ -22,7 +22,39 @@ python cloudguard.py --version
 python -m unittest discover -v
 ```
 
-Exit code 0 means no findings; 1 means review findings exist; 2 means a bad invocation. The included GitHub Actions workflow runs the unit tests on Python 3.10, 3.11 and 3.12.
+Exit code 0 means no findings; 1 means review findings exist; 2 means a bad invocation. The included GitHub Actions workflows run the unit tests on Python 3.10, 3.11 and 3.12 and scan this repository with CloudGuard itself.
+
+## Use in GitHub Actions (CI)
+
+CloudGuard ships a composite action, so you can scan a repository on every push or pull request:
+
+```yaml
+# .github/workflows/cloudguard.yml
+name: cloudguard
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write   # only needed for the code-scanning upload below
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sai9616/Cloudgurd-v0.1@v1.0.0
+        with:
+          path: .                 # directory to scan (default ".")
+          format: sarif           # json | table | sarif (default "sarif")
+          output: cloudguard.sarif # report file (default "cloudguard.sarif")
+          min-severity: low       # high | medium | low (default "low")
+          fail-on: none           # none | any — fail the build on findings (default "none")
+      # Optional: surface findings in the Security tab (public repos / GitHub Advanced Security)
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: cloudguard.sarif
+```
+
+Pin to a released tag (`@v1.0.0`) for stability. Set `fail-on: any` to turn findings into a failing check. Drop the `upload-sarif` step (and `security-events` permission) if you only want the report as a build artifact.
 
 ### Severity
 
